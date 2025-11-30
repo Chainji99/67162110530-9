@@ -67,7 +67,6 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
     <nav id="navbar" class="bg-white shadow-md sticky top-0 z-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
             <div class="flex items-center">
@@ -85,35 +84,27 @@
         <div id="mobile-menu" class="hidden md:hidden bg-white shadow-lg">
             </div>
     </nav>
-
     <main id="app-container" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div id="message-box" class="fixed top-24 right-4 z-50 p-4 rounded-lg shadow-lg text-white hidden"></div>
-
         <section id="home-page" class="page-view active">
             </section>
         <section id="temples-page" class="page-view">
         </section>
-
        <section id="festivals-page" class="page-view">
             </section>
-
         <section id="amulets-games-page" class="page-view">
             </section>
-        
         <section id="login-page" class="page-view">
             </section>
         ><section id="signup-page" class="page-view">
             </section>
-        
         <div id="loading-overlay" class="fixed inset-0 bg-white bg-opacity-75 flex justify-center items-center z-50 hidden">
             <div class="border-4 border-t-4 border-gray-200 border-t-red-700 rounded-full w-12 h-12 animate-spin"></div>
         </div>
     </main>
-
     <footer class="bg-[#A52A2A] text-white mt-8 p-4 text-center">
         <p class="text-sm">&copy; 2025 ศิลปะและวัฒนธรรมไทย | นำเสนอโดย <strong>พีรพัฒน์ 67162110530-9</strong></p>
     </footer>
-
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { 
@@ -130,26 +121,20 @@
             getDoc, 
             setLogLevel 
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // ตั้งค่าตัวแปร Global จาก Canvas Environment
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
         const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
         let app;
         let db;
         let auth;
         let userId = null;
         let isAuthReady = false;
-        
         const USER_PROFILES_COLLECTION = `artifacts/${appId}/public/data/user_profiles`;
-        
         async function exponentialBackoffFetch(url, options, maxRetries = 5) {
             for (let i = 0; i < maxRetries; i++) {
                 try {
                     const response = await fetch(url, options);
                     if (response.status === 429 || response.status >= 500) {
-
                         throw new Error(`Server error or rate limited: ${response.status}`);
                     }
                     if (!response.ok) {
@@ -166,12 +151,10 @@
                 }
             }
         }
-
         function toggleMobileMenu() {
             document.getElementById('mobile-menu').classList.toggle('hidden');
         }
         window.toggleMobileMenu = toggleMobileMenu;
-
         function showMessage(text, isError = false) {
             const box = document.getElementById('message-box');
             box.textContent = text;
@@ -181,67 +164,46 @@
                 box.style.backgroundColor = '#dc2626'; // Red
             } else {
                 box.style.backgroundColor = '#16a34a'; // Green
-            }
-
-            // ซ่อนกล่องข้อความหลังจาก 4 วินาที
             setTimeout(() => {
                 box.classList.add('hidden');
             }, 4000);
         }
-
-        // Loading Spinner
         function toggleLoading(show) {
             document.getElementById('loading-overlay').classList.toggle('hidden', !show);
         }
-
         function updateNavigation(isLoggedIn) {
             const navLinks = document.getElementById('nav-links');
             const mobileMenu = document.getElementById('mobile-menu');
-            
             const commonLinks = [
                 { name: 'หน้าหลัก', view: 'home', icon: 'home' },
                 { name: 'วัดไทย', view: 'temples', icon: 'landmark' },
                 { name: 'เทศกาล/ประเพณี', view: 'festivals', icon: 'gift' },
                 { name: 'พระเครื่อง/กีฬา', view: 'amulets-games', icon: 'medal' },
             ];
-
             const authLinks = isLoggedIn
                 ? [{ name: 'ออกจากระบบ', action: 'logout', icon: 'log-out' }]
                 : [
                     { name: 'เข้าสู่ระบบ', view: 'login', icon: 'log-in' },
                     { name: 'ลงทะเบียน', view: 'signup', icon: 'user-plus' }
                 ];
-            
             const allLinks = [...commonLinks, ...authLinks];
-
             const renderLink = (link, isMobile = false) => {
                 const baseClass = isMobile 
                     ? "block px-4 py-2 text-gray-700 hover:bg-gray-100" 
                     : "text-gray-700 hover:text-[#A52A2A] font-medium transition duration-150 flex items-center";
-                
                 let html = `<a href="#" class="${baseClass}" `;
-                
                 if (link.action === 'logout') {
                     html += `onclick="window.logoutUser()">`;
                 } else {
                     html += `onclick="window.navigateTo('${link.view}')">`;
                 }
-                
                 html += `<i data-lucide="${link.icon}" class="inline-block mr-2 w-5 h-5 text-current"></i>${link.name}</a>`;
                 return html;
             };
-
-            // Desktop Menu
             navLinks.innerHTML = allLinks.map(link => renderLink(link)).join('');
-
-            // Mobile Menu
             mobileMenu.innerHTML = `<div class="p-4">${allLinks.map(link => renderLink(link, true)).join('')}</div>`;
-
-            // Re-render lucide icons
             lucide.createIcons();
         }
-
-        //(Single-Page Application Logic)
         function navigateTo(viewName) {
             document.querySelectorAll('.page-view').forEach(page => {
                 page.classList.remove('active');
@@ -255,7 +217,6 @@
             }
             document.getElementById('mobile-menu').classList.add('hidden');
         }
-
         async function initializeFirebase() {
             if (!Object.keys(firebaseConfig).length) {
                 console.warn("ไม่พบการตั้งค่า Firebase: ระบบ Login/Signup จะไม่ทำงาน แต่ส่วนเนื้อหาจะยังคงทำงาน");
@@ -270,7 +231,6 @@
                 app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
-
                 onAuthStateChanged(auth, async (user) => {
                     if (user) {
                         userId = user.uid;
@@ -300,8 +260,6 @@
                 toggleLoading(false);
             }
         }
-
-        // Logout
         async function logoutUser() {
             try {
                 await signOut(auth);
@@ -314,9 +272,6 @@
                 showMessage(`ข้อผิดพลาดในการออกจากระบบ: ${error.message}`, true);
             }
         }
-
-
-        // (Signup)
         async function registerUser(event) {
             event.preventDefault();
             if (!Object.keys(firebaseConfig).length) {
@@ -325,7 +280,6 @@
             }
             if (!isAuthReady) return showMessage("ระบบยังไม่พร้อม", true);
             toggleLoading(true);
-
             try {
                 const form = event.target;
                 const username = form.username.value;
@@ -337,20 +291,15 @@
                     username: username,
                     registeredAt: new Date().toISOString()
                 };
-
                 const checkDocRef = doc(db, USER_PROFILES_COLLECTION, username);
                 const checkDocSnap = await getDoc(checkDocRef);
-                
                 if (checkDocSnap.exists()) {
                     showMessage("ชื่อผู้ใช้นี้ถูกใช้แล้ว กรุณาเลือกชื่ออื่น", true);
                     return;
                 }
-
                 await setDoc(checkDocRef, userData);
-
                 showMessage("ลงทะเบียนสำเร็จ! โปรดเข้าสู่ระบบ", false);
                 navigateTo('login');
-
             } catch (error) {
                 console.error("Signup Error:", error);
                 showMessage(`ข้อผิดพลาดในการลงทะเบียน: ${error.message}`, true);
@@ -358,8 +307,6 @@
                 toggleLoading(false);
             }
         }
-
-        //  (Login)
         async function loginUser(event) {
             event.preventDefault();
             if (!Object.keys(firebaseConfig).length) {
@@ -368,15 +315,12 @@
             }
             if (!isAuthReady) return showMessage("ระบบยังไม่พร้อม", true);
             toggleLoading(true);
-
             try {
                 const form = event.target;
                 const username = form.username.value;
                 const password = form.password.value;
-                
                 const profileDocRef = doc(db, USER_PROFILES_COLLECTION, username);
                 const docSnap = await getDoc(profileDocRef);
-
                 if (docSnap.exists() && password === '1234') { // รหัสผ่านจำลอง: 1234
                     showMessage(`เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับ ${username}`, false);
                     updateNavigation(true);
@@ -384,7 +328,6 @@
                 } else {
                     showMessage("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (รหัสผ่านจำลองคือ '1234')", true);
                 }
-
             } catch (error) {
                 console.error("Login Error:", error);
                 showMessage(`ข้อผิดพลาดในการเข้าสู่ระบบ: ${error.message}`, true);
@@ -392,18 +335,15 @@
                 toggleLoading(false);
             }
         }
-
         window.navigateTo = navigateTo;
         window.registerUser = registerUser;
         window.loginUser = loginUser;
         window.logoutUser = logoutUser;
         window.toggleMobileMenu = toggleMobileMenu;
-        
         const createContentCard = (title, description, imageUrl, icon) => { 
             const imageHtml = imageUrl && imageUrl.startsWith('http')
                 ? `<img src="${imageUrl}" alt="${title}" class="w-full h-auto object-cover rounded-lg shadow-xl" />`
                 : `<div class="placeholder-box">**ตำแหน่งใส่ URL รูปภาพ**<br/>${title}<br/>(ปัจจุบันใช้ข้อความกำกับแทนรูปภาพ)</div>`;
-
             return `
                 <div class="card p-6 flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-6">
                     <div class="md:w-1/3">
@@ -418,8 +358,6 @@
                 </div>
             `;
         };
-        
-        
         const renderHomePage = () => {
             document.getElementById('home-page').innerHTML = `
                 <div class="py-12">
@@ -432,7 +370,6 @@
                             สำรวจความงดงามและความลึกซึ้งของศิลปะและวัฒนธรรมไทยที่สืบทอดกันมายาวนาน
                         </p>
                     </header>
-                    
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         <!-- Card 1: วัด -->
                         <a href="#" onclick="navigateTo('temples')" class="card text-center p-6 hover:shadow-xl transition duration-300">
@@ -465,8 +402,6 @@
                 </div>
             `;
         };
-        
-        
         const renderTemplesPage = () => {
             const content = [
         createContentCard(
@@ -488,7 +423,6 @@
             "cloud-sun"
         ),
         ].join('<div class="my-8 border-b border-gray-200"></div>');
-
             document.getElementById('temples-page').innerHTML = `
                 <div class="py-12">
                     <h2 class="text-4xl font-extrabold text-[#A52A2A] mb-8 text-center border-b pb-4">
@@ -500,9 +434,7 @@
                     </div>
                 </div>
             `;
-        };
-
-        
+        }; 
         const renderFestivalsPage = () => {
             const content = [
         createContentCard(
@@ -524,7 +456,6 @@
             "flame"
         ),
         ].join('<div class="my-8 border-b border-gray-200"></div>');
-
             document.getElementById('festivals-page').innerHTML = `
                 <div class="py-12">
                     <h2 class="text-4xl font-extrabold text-[#A52A2A] mb-8 text-center border-b pb-4">
@@ -537,13 +468,12 @@
                 </div>
             `;
         };
-        
         const renderAmuletsGamesPage = () => {
             const content = [
         createContentCard(
             "พระเครื่อง", 
             "วัตถุมงคลขนาดเล็กที่สร้างขึ้นเพื่อบูชาพระพุทธเจ้า หรือพระสงฆ์ที่เคารพ เพื่อความเป็นสิริมงคล...", 
-            "https://upload.wikimedia.org/wikipedia/commons/b/b4/%E0%B8%9E%E0%B8%A3%E0%B8%A3%E0%B8%82%E0%B9%80%E0%B8%84%E0%B8%A3%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%A3%E0%B8%B0%E0%B8%8B%E0%B8%B1%E0%B8%87_%28214_%E0%B8%9B%E0%B8%B5%E0%B8%8A%E0%B8%B2%E0%B8%95%E0%B8%81%E0%B8%B2%E0%B8%A5%29_01.jpg",
+"https://upload.wikimedia.org/wikipedia/commons/b/b4/%E0%B8%9E%E0%B8%A3%E0%B8%A3%E0%B8%82%E0%B9%80%E0%B8%84%E0%B8%A3%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%A3%E0%B8%B0%E0%B8%8B%E0%B8%B1%E0%B8%87_%28214_%E0%B8%9B%E0%B8%B5%E0%B8%8A%E0%B8%B2%E0%B8%95%E0%B8%81%E0%B8%B2%E0%B8%A5%29_01.jpg",
             "hand-heart"
         ),
         createContentCard(
@@ -559,7 +489,6 @@
             "board"
         ),
         ].join('<div class="my-8 border-b border-gray-200"></div>');
-
             document.getElementById('amulets-games-page').innerHTML = `
                 <div class="py-12">
                     <h2 class="text-4xl font-extrabold text-[#A52A2A] mb-8 text-center border-b pb-4">
@@ -572,14 +501,11 @@
                 </div>
             `;
         };
-        
-        
         const renderLoginPage = () => {
             const isLoggedIn = !!auth?.currentUser;
             const message = isLoggedIn 
                 ? `<div class="p-4 bg-green-100 text-green-700 rounded-lg"><i data-lucide="check-circle" class="w-5 h-5 inline mr-2"></i> คุณเข้าสู่ระบบแล้ว</div>`
                 : `<div class="p-4 bg-red-100 text-red-700 rounded-lg"><i data-lucide="alert-triangle" class="w-5 h-5 inline mr-2"></i> กรุณาเข้าสู่ระบบเพื่อใช้ฟีเจอร์เต็มรูปแบบ (ใช้รหัสผ่านจำลอง: 1234)</div>`;
-                
             document.getElementById('login-page').innerHTML = `
                 <div class="max-w-md mx-auto py-12">
                     <div class="card p-8">
@@ -607,8 +533,6 @@
                 </div>
             `;
         };
-        
-        
         const renderSignupPage = () => {
             document.getElementById('signup-page').innerHTML = `
                 <div class="max-w-lg mx-auto py-12">
@@ -652,7 +576,6 @@
                 </div>
             `;
         };
-
         const renderPages = () => {
             renderHomePage();
             renderTemplesPage();
@@ -662,7 +585,6 @@
             renderSignupPage();
             lucide.createIcons();
         };
-
         window.onload = function () {
             toggleLoading(true);
             renderPages();
